@@ -1,11 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import {
   fieldLimits,
   gradeOptions,
   trapField,
   type SignupState,
 } from "@/lib/signup";
+import { sendThankYouEmail } from "@/lib/thank-you-email";
 
 const SHEET_TIMEOUT_MS = 15_000;
 
@@ -83,6 +85,9 @@ export async function submitSignup(formData: FormData): Promise<SignupState> {
     );
     return sendError;
   }
+
+  // The sign-up is already saved, so the visitor doesn't wait for the email.
+  after(() => sendThankYouEmail(email));
 
   return {
     status: "success",

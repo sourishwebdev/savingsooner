@@ -20,6 +20,31 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Sign-up form
+
+Sign-ups go from the form to `app/actions.ts` on the server, then to a private
+Google Sheet through the script in `google-apps-script/signups.gs`.
+
+1. Make a new Google Sheet. Keep it private: it will hold students' details.
+2. In the Sheet, open **Extensions > Apps Script**, replace the sample code with
+   `google-apps-script/signups.gs`, and save.
+3. Choose the `setup` function, click **Run**, and allow access. Copy the secret
+   from the execution log.
+4. Click **Deploy > New deployment > Web app**. Set **Execute as** to **Me** and
+   **Who has access** to **Anyone**, then deploy and copy the web app URL.
+   "Anyone" only lets the site reach the script. The Sheet stays private, and
+   requests without the secret are refused.
+5. Set these in Vercel (**Settings > Environment Variables**), then redeploy. For
+   local work, put them in `.env.local`, which Git ignores.
+
+| Name | Value |
+| --- | --- |
+| `SIGNUP_SHEET_URL` | The web app URL, ending in `/exec` |
+| `SIGNUP_SHEET_SECRET` | The secret from step 3 |
+
+Without both values the form shows visitors an error. After editing the script,
+use **Deploy > Manage deployments > Edit > New version** to keep the same URL.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

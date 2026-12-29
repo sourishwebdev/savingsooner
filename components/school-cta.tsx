@@ -1,39 +1,57 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import {
+  type FormEvent,
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+} from "react";
+import { submitSignup } from "@/app/actions";
 import { lightCtaClass } from "@/components/cta";
 import { Reveal } from "@/components/reveal";
+import {
+  fieldLimits,
+  gradeOptions,
+  trapField,
+  type SignupState,
+} from "@/lib/signup";
 
 const fieldClass =
   "rounded-inputs border border-ash bg-cloud-white px-16 py-16 text-body text-deep-iris transition-[border-color] duration-150 hover:border-iris-pulse focus-visible:border-iris-pulse focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mint-vital";
 
-const gradeOptions = [
-  "9th grade",
-  "10th grade",
-  "11th grade",
-  "12th grade",
-] as const;
+const initialState: SignupState = { status: "idle", message: "" };
+
+async function sendSignup(
+  _previous: SignupState,
+  formData: FormData,
+): Promise<SignupState> {
+  try {
+    return await submitSignup(formData);
+  } catch {
+    return {
+      status: "error",
+      message:
+        "We couldn't reach the site. Check your connection and try again.",
+    };
+  }
+}
 
 export function SchoolCta() {
-  const [opened, setOpened] = useState(false);
+  const [state, formAction, pending] = useActionState(sendSignup, initialState);
+  const successRef = useRef<HTMLParagraphElement>(null);
 
+  useEffect(() => {
+    if (state.status === "success") successRef.current?.focus();
+  }, [state]);
+
+  // React clears a form after its action runs. Sending it by hand keeps what
+  // the visitor typed, so they can fix an error and try again.
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const school = String(data.get("school") ?? "").trim();
-    const grade = String(data.get("grade") ?? "").trim();
-    const email = String(data.get("email") ?? "").trim();
-    const message = String(data.get("message") ?? "").trim();
-    const body = [
-      `School: ${school}`,
-      `Rising grade: ${grade}`,
-      `From: ${email}`,
-      "",
-      message,
-    ].join("\n");
-    const href = `mailto:?subject=${encodeURIComponent(`SavingSooner sign-up — ${school}`)}&body=${encodeURIComponent(body)}`;
-    setOpened(true);
-    window.location.href = href;
+    if (pending) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
   };
 
   return (
@@ -55,73 +73,103 @@ export function SchoolCta() {
             questions about what we teach.
           </p>
 
-          <form
-            className="mt-48 text-left"
-            onSubmit={onSubmit}
-          >
-            <div className="flex flex-col gap-24">
-              <label className="flex flex-col gap-8">
-                <span className="text-body-sm text-deep-iris">Your school</span>
-                <input
-                  name="school"
-                  type="text"
-                  required
-                  autoComplete="organization"
-                  className={fieldClass}
-                />
-              </label>
-              <label className="flex flex-col gap-8">
-                <span className="text-body-sm text-deep-iris">Rising grade</span>
-                <span className="text-caption text-fog">
-                  The grade you&apos;ll start this fall
-                </span>
-                <select
-                  name="grade"
-                  required
-                  defaultValue=""
-                  className={`${fieldClass} cursor-pointer`}
-                >
-                  <option value="" disabled>
-                    Select grade
-                  </option>
-                  {gradeOptions.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
+          {state.status === "success" ? (
+            <p
+              ref={successRef}
+              tabIndex={-1}
+              role="status"
+              className="mt-48 text-subheading text-deep-iris outline-none"
+            >
+              {state.message}
+            </p>
+          ) : (
+            <form
+              className="mt-48 text-left"
+              action={formAction}
+              onSubmit={onSubmit}
+            >
+              <div className="flex flex-col gap-24">
+                <label className="flex flex-col gap-8">
+                  <span className="text-body-sm text-deep-iris">Your school</span>
+                  <input
+                    name="school"
+                    type="text"
+                    required
+                    maxLength={fieldLimits.school}
+                    autoComplete="organization"
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="flex flex-col gap-8">
+                  <span className="text-body-sm text-deep-iris">Rising grade</span>
+                  <span className="text-caption text-fog">
+                    The grade you&apos;ll start this fall
+                  </span>
+                  <select
+                    name="grade"
+                    required
+                    defaultValue=""
+                    className={`${fieldClass} cursor-pointer`}
+                  >
+                    <option value="" disabled>
+                      Select grade
                     </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-8">
-                <span className="text-body-sm text-deep-iris">Email</span>
+                    {gradeOptions.map((grade) => (
+                      <option key={grade} value={grade}>
+                        {grade}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-8">
+                  <span className="text-body-sm text-deep-iris">Email</span>
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    maxLength={fieldLimits.email}
+                    autoComplete="email"
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="flex flex-col gap-8">
+                  <span className="text-body-sm text-deep-iris">
+                    Message (optional)
+                  </span>
+                  <textarea
+                    name="message"
+                    rows={4}
+                    maxLength={fieldLimits.message}
+                    className={`${fieldClass} resize-y`}
+                  />
+                </label>
                 <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className={fieldClass}
+                  name={trapField}
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
                 />
-              </label>
-              <label className="flex flex-col gap-8">
-                <span className="text-body-sm text-deep-iris">Message</span>
-                <textarea
-                  name="message"
-                  rows={4}
-                  className={`${fieldClass} resize-y`}
-                />
-              </label>
-            </div>
+              </div>
 
-            <div className="mt-32 flex flex-col items-center gap-16">
-              <button type="submit" className={lightCtaClass}>
-                Get in touch
-              </button>
-              <p className="text-caption text-deep-iris">
-                {opened
-                  ? "A draft should be open in your email app. Add your SavingSooner contact in To."
-                  : "Opens a message draft in your email app."}
-              </p>
-            </div>
-          </form>
+              <div className="mt-32 flex flex-col items-center gap-16">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className={lightCtaClass}
+                >
+                  {pending ? "Sending…" : "Get in touch"}
+                </button>
+                <p
+                  role="alert"
+                  className="text-center text-body-sm text-deep-iris"
+                >
+                  {state.status === "error" && !pending ? state.message : null}
+                </p>
+              </div>
+            </form>
+          )}
         </div>
       </Reveal>
     </section>

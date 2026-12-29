@@ -33,7 +33,7 @@ const questionNote =
 const next =
   "We'll email you dates and details as soon as they're ready. You don't need to do anything until then. Got a question? Just reply to this email.";
 
-const stat = "120+ students from 17 states have taken part so far.";
+const stat = "200+ students from 25 states have taken part so far.";
 
 const footer =
   "You got this because someone signed up with this address at savingsooner.org. If that wasn't you, or you don't want these emails, reply and we'll take you off the list.";

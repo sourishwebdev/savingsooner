@@ -45,6 +45,16 @@ Google Sheet through the script in `google-apps-script/signups.gs`.
 Without both values the form shows visitors an error. After editing the script,
 use **Deploy > Manage deployments > Edit > New version** to keep the same URL.
 
+### Thank-you email
+
+After a sign-up is saved, `lib/thank-you-email.ts` sends a short thank-you from
+`hello@savingsooner.org` through [Resend](https://resend.com). The domain must be
+verified in Resend first.
+
+Set `RESEND_API_KEY` in Vercel (**Production** only, so previews don't email
+people), using a key with **Sending access** only. Without it, sign-ups still
+work and no email is sent.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
